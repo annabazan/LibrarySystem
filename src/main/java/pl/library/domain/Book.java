@@ -4,8 +4,14 @@ import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 
 import java.util.Objects;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 
@@ -22,6 +28,11 @@ public class Book extends DomainObject{
     private Isbn isbn;
     @Column(name = "publication_year")
     private Integer publicationYear;
+        @ManyToMany
+    @JoinTable(name = "book_author",
+            joinColumns = @JoinColumn(name = "book_id"),
+            inverseJoinColumns = @JoinColumn(name = "author_id"))
+    private Set<Author> authors = new HashSet<>();
 
     /*Required by JPA */
     protected Book(){
@@ -44,6 +55,14 @@ public class Book extends DomainObject{
 
     public Integer getPublicationYear(){
         return publicationYear;
+    }
+
+        public void addAuthor(Author author) {
+        authors.add(Objects.requireNonNull(author, "author must not be null"));
+    }
+
+    public Set<Author> getAuthors() {
+        return Collections.unmodifiableSet(authors);
     }
     
     

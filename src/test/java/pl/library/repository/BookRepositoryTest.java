@@ -14,6 +14,9 @@ import pl.library.TestcontainersConfiguration;
 import pl.library.domain.Book;
 import pl.library.domain.Isbn;
 
+import jakarta.persistence.PersistenceUnitUtil;
+import pl.library.domain.Author;
+
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
 class BookRepositoryTest {
@@ -25,6 +28,9 @@ class BookRepositoryTest {
 
     @Autowired
     private TestEntityManager entityManager;
+
+    @Autowired
+    private AuthorRepository authors;
 
     @Test
     void savesAndFindsBookByIsbn() {
@@ -60,5 +66,22 @@ class BookRepositoryTest {
 
     private static Book newBook() {
         return new Book("Patterns of Enterprise Application Architecture", ISBN, 2002);
+    }
+
+    @Test
+    void loadsAuthorsLazily() {
+        Author fowler = authors.save(new Author("Martin", "Fowler"));
+        Book book = newBook();
+        book.addAuthor(fowler);
+        Long id = books.saveAndFlush(book).getId();
+        entityManager.clear();
+
+        Book found = books.findById(id).orElseThrow();
+
+        PersistenceUnitUtil util = entityManager.getEntityManager()
+                .getEntityManagerFactory().getPersistenceUnitUtil();
+        assertThat(util.isLoaded(found, "authors")).isFalse();
+        assertThat(found.getAuthors()).extracting(Author::getFullName).containsExactly("Martin Fowler");
+        assertThat(util.isLoaded(found, "authors")).isTrue();
     }
 }
