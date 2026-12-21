@@ -17,6 +17,8 @@ import pl.library.domain.Isbn;
 import jakarta.persistence.PersistenceUnitUtil;
 import pl.library.domain.Author;
 
+import pl.library.domain.Copy;
+
 @DataJpaTest
 @Import(TestcontainersConfiguration.class)
 class BookRepositoryTest {
@@ -83,5 +85,33 @@ class BookRepositoryTest {
         assertThat(util.isLoaded(found, "authors")).isFalse();
         assertThat(found.getAuthors()).extracting(Author::getFullName).containsExactly("Martin Fowler");
         assertThat(util.isLoaded(found, "authors")).isTrue();
+    }
+
+    @Test
+    void savesCopiesTogetherWithBook() {
+        Book book = newBook();
+        book.addCopy("INV-001");
+        book.addCopy("INV-002");
+        Long id = books.saveAndFlush(book).getId();
+        entityManager.clear();
+
+        Book found = books.findById(id).orElseThrow();
+
+        assertThat(found.getCopies()).extracting(Copy::getInventoryCode)
+                .containsExactlyInAnyOrder("INV-001", "INV-002");
+    }
+
+    @Test
+    void deletesCopyRemovedFromBook() {
+        Book book = newBook();
+        Copy copy = book.addCopy("INV-001");
+        books.saveAndFlush(book);
+        Long copyId = copy.getId();
+
+        book.removeCopy(copy);
+        books.flush();
+        entityManager.clear();
+
+        assertThat(entityManager.find(Copy.class, copyId)).isNull();
     }
 }

@@ -7,11 +7,15 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.OneToMany;
 
 import java.util.Objects;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 
@@ -28,11 +32,13 @@ public class Book extends DomainObject{
     private Isbn isbn;
     @Column(name = "publication_year")
     private Integer publicationYear;
-        @ManyToMany
+    @ManyToMany
     @JoinTable(name = "book_author",
             joinColumns = @JoinColumn(name = "book_id"),
             inverseJoinColumns = @JoinColumn(name = "author_id"))
     private Set<Author> authors = new HashSet<>();
+    @OneToMany(mappedBy = "book", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Copy> copies = new ArrayList<>();
 
     /*Required by JPA */
     protected Book(){
@@ -65,5 +71,17 @@ public class Book extends DomainObject{
         return Collections.unmodifiableSet(authors);
     }
     
-    
+    public Copy addCopy(String inventoryCode) {
+        Copy copy = new Copy(this, inventoryCode);
+        copies.add(copy);
+        return copy;
+    }
+
+    public void removeCopy(Copy copy) {
+        copies.remove(copy);
+    }
+
+    public List<Copy> getCopies() {
+        return Collections.unmodifiableList(copies);
+    }
 }
