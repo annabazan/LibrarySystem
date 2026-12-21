@@ -5,8 +5,13 @@ import jakarta.persistence.DiscriminatorColumn;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
+import jakarta.persistence.OneToMany;
 
 import java.util.Objects;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Library reader. Subclasses define borrowing limits.
@@ -28,6 +33,9 @@ public abstract class Reader extends DomainObject {
 
     @Column(nullable = false)
     private String email;
+
+    @OneToMany(mappedBy = "reader")
+    private List<Loan> loans = new ArrayList<>();
 
     /** Required by JPA. */
     protected Reader() {
@@ -56,5 +64,30 @@ public abstract class Reader extends DomainObject {
 
     public String getEmail() {
         return email;
+    }
+    public boolean canBorrow(LocalDate today) {
+        return activeLoanCount() < maxActiveLoans() && !hasOverdueLoans(today);
+    }
+
+    /** The only way to create a loan, so the rules cannot be bypassed. */
+    public Loan borrow(Copy copy, LocalDate today) {
+        if (!canBorrow(today)) {
+            throw new LoanRuleException("Loan limit reached or overdue loans exist");
+        }
+        Loan loan = new Loan(this, copy, today);
+        loans.add(loan);
+        return loan;
+    }
+
+    public List<Loan> getLoans() {
+        return Collections.unmodifiableList(loans);
+    }
+
+    private long activeLoanCount() {
+        return loans.stream().filter(Loan::isActive).count();
+    }
+
+    private boolean hasOverdueLoans(LocalDate today) {
+        return loans.stream().anyMatch(loan -> loan.isOverdue(today));
     }
 }
