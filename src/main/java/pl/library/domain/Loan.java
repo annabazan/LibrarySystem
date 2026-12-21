@@ -66,9 +66,10 @@ public class Loan extends DomainObject {
     }
 
     /** Fee for overdue days. It stops growing once the copy is returned. */
-    public Money calculateFee(LocalDate today) {
+    public Fee calculateFee(LocalDate today) {
         LocalDate lastDay = isActive() ? today : returnedOn;
-        return DAILY_FEE.times(Math.toIntExact(period.daysOverdue(lastDay)));
+        int days = Math.toIntExact(period.daysOverdue(lastDay));
+        return days == 0 ? new NoFee() : new OverdueFee(days, DAILY_FEE);
     }
 
     public boolean isActive() {

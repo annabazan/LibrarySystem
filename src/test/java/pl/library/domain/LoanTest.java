@@ -62,12 +62,12 @@ class LoanTest {
     @Test
     void chargesFeeForEachOverdueDayUntilReturn() {
         Loan loan = borrow(regular, "INV-1");
-        assertThat(loan.calculateFee(TODAY.plusDays(14)).isZero()).isTrue();
-        assertThat(loan.calculateFee(TODAY.plusDays(17))).isEqualTo(Money.pln("1.50"));
+        assertThat(loan.calculateFee(TODAY.plusDays(14))).isEqualTo(new NoFee());
+        assertThat(loan.calculateFee(TODAY.plusDays(17)).amount()).isEqualTo(Money.pln("1.50"));
 
         loan.returnCopy(TODAY.plusDays(18));
 
-        assertThat(loan.calculateFee(TODAY.plusDays(100))).isEqualTo(Money.pln("2.00"));
+        assertThat(loan.calculateFee(TODAY.plusDays(100)).amount()).isEqualTo(Money.pln("2.00"));
     }
 
     @Test
