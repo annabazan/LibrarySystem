@@ -1,0 +1,64 @@
+package pl.library.repository;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
+
+import pl.library.TestcontainersConfiguration;
+import pl.library.domain.Book;
+import pl.library.domain.Isbn;
+
+@DataJpaTest
+@Import(TestcontainersConfiguration.class)
+class BookRepositoryTest {
+
+    private static final Isbn ISBN = new Isbn("9780321127426");
+
+    @Autowired
+    private BookRepository books;
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    @Test
+    void savesAndFindsBookByIsbn() {
+        books.saveAndFlush(newBook());
+        entityManager.clear();
+
+        Book found = books.findByIsbn(ISBN).orElseThrow();
+
+        assertThat(found.getId()).isNotNull();
+        assertThat(found.getTitle()).isEqualTo("Patterns of Enterprise Application Architecture");
+        assertThat(found.getIsbn()).isEqualTo(ISBN);
+        assertThat(found.getPublicationYear()).isEqualTo(2002);
+    }
+
+    @Test
+    void returnsSameInstanceWithinPersistenceContext() {
+        Long id = books.saveAndFlush(newBook()).getId();
+        entityManager.clear();
+
+        Book first = books.findById(id).orElseThrow();
+        Book second = books.findById(id).orElseThrow();
+
+        assertThat(first).isSameAs(second);
+    }
+
+    @Test
+    void rejectsDuplicateIsbn() {
+        books.saveAndFlush(newBook());
+
+        assertThatThrownBy(() -> books.saveAndFlush(newBook()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private static Book newBook() {
+        return new Book("Patterns of Enterprise Application Architecture", ISBN, 2002);
+    }
+}
