@@ -22,16 +22,11 @@ import java.util.List;
  * Book in the library catalogue (a title, not a physical copy).
  */
 @Entity 
-public class Book extends DomainObject{
-
-    @Column(nullable = false)
-    private String title;
+public class Book extends CatalogItem{
 
     @Embedded 
     @AttributeOverride(name = "value", column = @Column(name = "isbn", nullable = false, unique = true))
     private Isbn isbn;
-    @Column(name = "publication_year")
-    private Integer publicationYear;
     @ManyToMany
     @JoinTable(name = "book_author",
             joinColumns = @JoinColumn(name = "book_id"),
@@ -45,25 +40,18 @@ public class Book extends DomainObject{
 
     }
 
-    public Book(String title, Isbn isbn, Integer publicationYear){
-        this.title = Objects.requireNonNull(title, "title must not be null");
+    public Book(String title, Isbn isbn, Integer publicationYear) {
+        super(title, publicationYear);
         this.isbn = Objects.requireNonNull(isbn, "isbn must not be null");
-        this.publicationYear = publicationYear;
     }
 
-    public String getTitle(){
-        return title;
-    }
 
     public Isbn getIsbn(){
         return isbn;
     }
 
-    public Integer getPublicationYear(){
-        return publicationYear;
-    }
 
-        public void addAuthor(Author author) {
+    public void addAuthor(Author author) {
         authors.add(Objects.requireNonNull(author, "author must not be null"));
     }
 
