@@ -6,7 +6,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import pl.library.domain.Isbn;
-import pl.library.service.isbn.BookMetadata;
+import pl.library.domain.BookMetadata;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;

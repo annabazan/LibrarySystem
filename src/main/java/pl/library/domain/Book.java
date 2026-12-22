@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 
@@ -34,6 +35,10 @@ public class Book extends CatalogItem{
     private Set<Author> authors = new HashSet<>();
     @OneToMany(mappedBy = "book", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Copy> copies = new ArrayList<>();
+
+    /** Serialized LOB: data from the ISBN lookup, stored as JSON in one column. */
+    @Column(name = "metadata", columnDefinition = "text")
+    private BookMetadata metadata;
 
     /*Required by JPA */
     protected Book(){
@@ -71,5 +76,13 @@ public class Book extends CatalogItem{
 
     public List<Copy> getCopies() {
         return Collections.unmodifiableList(copies);
+    }
+
+    public void attachMetadata(BookMetadata metadata) {
+        this.metadata = Objects.requireNonNull(metadata, "metadata must not be null");
+    }
+
+    public Optional<BookMetadata> getMetadata() {
+        return Optional.ofNullable(metadata);
     }
 }

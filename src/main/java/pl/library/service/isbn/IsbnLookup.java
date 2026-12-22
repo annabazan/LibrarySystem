@@ -1,5 +1,6 @@
 package pl.library.service.isbn;
 
+import pl.library.domain.BookMetadata;
 import pl.library.domain.Isbn;
 
 import java.util.Optional;

@@ -2,7 +2,7 @@ package pl.library.infrastructure.isbn;
 
 import org.junit.jupiter.api.Test;
 import pl.library.domain.Isbn;
-import pl.library.service.isbn.BookMetadata;
+import pl.library.domain.BookMetadata;
 import pl.library.service.isbn.IsbnLookup;
 
 import static org.assertj.core.api.Assertions.assertThat;

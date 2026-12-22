@@ -3,7 +3,7 @@ package pl.library.infrastructure.isbn;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import pl.library.domain.Isbn;
-import pl.library.service.isbn.BookMetadata;
+import pl.library.domain.BookMetadata;
 import pl.library.service.isbn.IsbnLookup;
 
 import java.util.List;

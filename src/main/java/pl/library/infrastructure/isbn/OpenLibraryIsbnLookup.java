@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import pl.library.domain.Isbn;
-import pl.library.service.isbn.BookMetadata;
+import pl.library.domain.BookMetadata;
 import pl.library.service.isbn.IsbnLookup;
 
 import java.time.Duration;
