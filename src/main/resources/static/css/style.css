@@ -1,0 +1,12 @@
+body { font-family: system-ui, sans-serif; margin: 0; color: #222; }
+header nav { background: #2f4858; color: #fff; padding: 0.8rem 2rem; display: flex; gap: 1.5rem; }
+header nav a { color: #fff; }
+main { max-width: 960px; margin: 1.5rem auto; padding: 0 1rem; }
+form.search { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+form.search input[type=text], form.search input[type=number] { padding: 0.3rem; width: 9rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #ddd; }
+dl { display: grid; grid-template-columns: 8rem 1fr; gap: 0.3rem; }
+dt { font-weight: bold; }
+.ok { color: #1b7f3b; }
+.busy { color: #b3261e; }

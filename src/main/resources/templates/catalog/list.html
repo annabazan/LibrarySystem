@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Catalogue')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <h1>Catalogue</h1>
+
+    <form class="search" th:action="@{/catalog}" method="get">
+        <input type="text" name="title" placeholder="Title" th:value="${query.title}">
+        <input type="text" name="author" placeholder="Author" th:value="${query.author}">
+        <input type="number" name="yearFrom" placeholder="Year from" th:value="${query.yearFrom}">
+        <input type="number" name="yearTo" placeholder="Year to" th:value="${query.yearTo}">
+        <label>
+            <input type="checkbox" name="availableOnly" value="true" th:checked="${query.availableOnly}">
+            available only
+        </label>
+        <button type="submit">Search</button>
+        <a th:href="@{/catalog}">Clear</a>
+    </form>
+
+    <p th:if="${books.isEmpty()}">No books match the criteria.</p>
+
+    <table th:unless="${books.isEmpty()}">
+        <thead>
+        <tr><th>Title</th><th>Authors</th><th>Year</th><th>ISBN</th><th>Available</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="book : ${books}">
+            <td><a th:href="@{/catalog/{id}(id=${book.id})}" th:text="${book.title}">Title</a></td>
+            <td th:text="${book.authors}">Authors</td>
+            <td th:text="${book.publicationYear}">2002</td>
+            <td th:text="${book.isbn}">978...</td>
+            <td th:text="${book.availableCopies} + ' / ' + ${book.totalCopies}">1 / 2</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
