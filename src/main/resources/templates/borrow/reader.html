@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Borrow a book')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <h1>Borrow a book: reader</h1>
+    <p class="busy" th:if="${error}" th:text="${error}">Error</p>
+
+    <form class="wizard" method="post" th:action="@{/borrow/reader}">
+        <label th:each="reader : ${readers}">
+            <input type="radio" name="readerId" required
+                   th:value="${reader.id}" th:checked="${reader.id == wizard.readerId}">
+            <span th:text="${reader.fullName} + ' (' + ${reader.cardNumber} + ')'">Jan Nowak (CARD-001)</span>
+        </label>
+        <button type="submit">Next</button>
+    </form>
+
+    <form method="post" th:action="@{/borrow/cancel}">
+        <button type="submit">Cancel</button>
+    </form>
+</main>
+</body>
+</html>

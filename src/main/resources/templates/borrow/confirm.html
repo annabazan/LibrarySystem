@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Borrow a book')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <h1>Borrow a book: confirm</h1>
+
+    <dl>
+        <dt>Reader</dt>
+        <dd><span th:text="${reader.fullName}">Jan Nowak</span> <a th:href="@{/borrow/reader}">change</a></dd>
+        <dt>Book</dt>
+        <dd><span th:text="${copy.title}">Title</span> <a th:href="@{/borrow/copy}">change</a></dd>
+        <dt>Copy</dt>
+        <dd th:text="${copy.inventoryCode}">INV-1</dd>
+    </dl>
+
+    <form class="wizard" method="post" th:action="@{/borrow/confirm}">
+        <button type="submit">Borrow</button>
+    </form>
+
+    <form method="post" th:action="@{/borrow/cancel}">
+        <button type="submit">Cancel</button>
+    </form>
+</main>
+</body>
+</html>

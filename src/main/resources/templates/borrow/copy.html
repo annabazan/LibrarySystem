@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Borrow a book')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <h1>Borrow a book: copy</h1>
+    <p class="busy" th:if="${error}" th:text="${error}">Error</p>
+    <p><a th:href="@{/borrow/reader}">&larr; Change reader</a></p>
+
+    <p th:if="${copies.isEmpty()}">No copies are available now.</p>
+    <form class="wizard" method="post" th:action="@{/borrow/copy}" th:unless="${copies.isEmpty()}">
+        <label th:each="copy : ${copies}">
+            <input type="radio" name="copyId" required
+                   th:value="${copy.id}" th:checked="${copy.id == wizard.copyId}">
+            <span th:text="${copy.title} + ' (' + ${copy.inventoryCode} + ')'">Title (INV-1)</span>
+        </label>
+        <button type="submit">Next</button>
+    </form>
+
+    <form method="post" th:action="@{/borrow/cancel}">
+        <button type="submit">Cancel</button>
+    </form>
+</main>
+</body>
+</html>

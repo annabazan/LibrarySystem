@@ -24,13 +24,14 @@
     <p th:if="${book.copies.isEmpty()}">The library has no copies of this book.</p>
     <table th:unless="${book.copies.isEmpty()}">
         <thead>
-        <tr><th>Inventory code</th><th>Status</th></tr>
+        <tr><th>Inventory code</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
         <tr th:each="copy : ${book.copies}">
             <td th:text="${copy.inventoryCode}">INV-1</td>
             <td th:text="${copy.available} ? 'available' : 'on loan'"
                 th:classappend="${copy.available} ? 'ok' : 'busy'">available</td>
+            <td><a th:if="${copy.available}" th:href="@{/borrow(copyId=${copy.id})}">Borrow</a></td>
         </tr>
         </tbody>
     </table>
