@@ -36,9 +36,9 @@ public class LoanService {
 
     public Loan borrow(Long readerId, Long copyId) {
         Reader reader = readers.findById(readerId)
-                .orElseThrow(() -> new IllegalArgumentException("Reader not found: " + readerId));
+                .orElseThrow(() -> new NotFoundException("Reader not found: " + readerId));
         Copy copy = copies.findById(copyId)
-                .orElseThrow(() -> new IllegalArgumentException("Copy not found: " + copyId));
+                .orElseThrow(() -> new NotFoundException("Copy not found: " + copyId));
         if (loans.existsByCopyIdAndReturnedOnIsNull(copyId)) {
             throw new LoanRuleException("Copy is already on loan");
         }
@@ -59,7 +59,7 @@ public class LoanService {
 
     private Loan findLoan(Long loanId) {
         return loans.findById(loanId)
-                .orElseThrow(() -> new IllegalArgumentException("Loan not found: " + loanId));
+                .orElseThrow(() -> new NotFoundException("Loan not found: " + loanId));
     }
 
     private LocalDate today() {
