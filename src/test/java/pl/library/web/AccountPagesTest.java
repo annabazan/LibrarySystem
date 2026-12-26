@@ -82,7 +82,8 @@ class AccountPagesTest {
     void renewButtonExtendsLoan() throws Exception {
         Loan loan = borrowedDaysAgo(3);
 
-        mvc.perform(post("/readers/{r}/loans/{l}/renew", jan.getId(), loan.getId()))
+        mvc.perform(post("/readers/{r}/loans/{l}/renew", jan.getId(), loan.getId())
+                        .param("version", loan.getVersion().toString()))
                 .andExpect(redirectedUrl("/readers/" + jan.getId()));
 
         assertThat(loan.getRenewalCount()).isEqualTo(1);
@@ -92,9 +93,22 @@ class AccountPagesTest {
     void renewingOverdueLoanShowsError() throws Exception {
         Loan loan = borrowedDaysAgo(20);
 
-        mvc.perform(post("/readers/{r}/loans/{l}/renew", jan.getId(), loan.getId()))
+        mvc.perform(post("/readers/{r}/loans/{l}/renew", jan.getId(), loan.getId())
+                        .param("version", loan.getVersion().toString()))
                 .andExpect(redirectedUrl("/readers/" + jan.getId()))
                 .andExpect(flash().attribute("error", "Overdue loan cannot be renewed"));
+    }
+
+    @Test
+    void renewingFromOutdatedPageShowsError() throws Exception {
+        Loan loan = borrowedDaysAgo(3);
+
+        mvc.perform(post("/readers/{r}/loans/{l}/renew", jan.getId(), loan.getId())
+                        .param("version", "999"))
+                .andExpect(redirectedUrl("/readers/" + jan.getId()))
+                .andExpect(flash().attributeExists("error"));
+
+        assertThat(loan.getRenewalCount()).isZero();
     }
 
     @Test

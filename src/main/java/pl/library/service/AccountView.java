@@ -18,6 +18,7 @@ public record AccountView(
 
     public record LoanView(
             Long id,
+            Long version,
             String title,
             String inventoryCode,
             LocalDate borrowedOn,

@@ -2,6 +2,7 @@ package pl.library.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import pl.library.domain.Copy;
 import pl.library.domain.Loan;
 import pl.library.domain.LoanRuleException;
@@ -53,6 +54,19 @@ public class LoanService {
 
     public Loan renew(Long loanId) {
         Loan loan = findLoan(loanId);
+        loan.renew(today());
+        return loan;
+    }
+    
+    /**
+     * Optimistic Offline Lock across two requests: the user saw the loan in expectedVersion.
+     * If it was changed since then, the operation is rejected.
+     */
+    public Loan renew(Long loanId, Long expectedVersion) {
+        Loan loan = findLoan(loanId);
+        if (!loan.getVersion().equals(expectedVersion)) {
+            throw new ObjectOptimisticLockingFailureException(Loan.class, loanId);
+        }
         loan.renew(today());
         return loan;
     }

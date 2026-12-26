@@ -41,6 +41,7 @@
                     <button type="submit">Return</button>
                 </form>
                 <form method="post" th:action="@{/readers/{r}/loans/{l}/renew(r=${account.readerId},l=${loan.id})}">
+                    <input type="hidden" name="version" th:value="${loan.version}">
                     <button type="submit">Renew</button>
                 </form>
             </td>

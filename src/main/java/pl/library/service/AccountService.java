@@ -59,6 +59,7 @@ public class AccountService {
     private static AccountView.LoanView toView(Loan loan, LocalDate today) {
         return new AccountView.LoanView(
                 loan.getId(),
+                loan.getVersion(),
                 loan.getCopy().getBook().getTitle(),
                 loan.getCopy().getInventoryCode(),
                 loan.getPeriod().start(),

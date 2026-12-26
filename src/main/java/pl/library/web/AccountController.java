@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.web.bind.annotation.RequestParam;
 import pl.library.domain.LoanRuleException;
 import pl.library.service.AccountService;
 import pl.library.service.LoanService;
@@ -42,8 +44,8 @@ public class AccountController {
 
     @PostMapping("/readers/{readerId}/loans/{loanId}/renew")
     public String renew(@PathVariable Long readerId, @PathVariable Long loanId,
-                        RedirectAttributes redirect) {
-        return execute(readerId, redirect, "Loan renewed", () -> loanService.renew(loanId));
+                        @RequestParam Long version, RedirectAttributes redirect) {
+        return execute(readerId, redirect, "Loan renewed", () -> loanService.renew(loanId, version));
     }
 
     /** Runs the action, then redirects, so refreshing the page does not repeat the POST. */
@@ -53,6 +55,9 @@ public class AccountController {
             redirect.addFlashAttribute("message", success);
         } catch (LoanRuleException e) {
             redirect.addFlashAttribute("error", e.getMessage());
+        } catch (OptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error",
+                    "Someone changed this loan in the meantime. Check the current data and try again.");
         }
         redirect.addAttribute("readerId", readerId);
         return "redirect:/readers/{readerId}";
