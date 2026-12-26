@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.SessionAttributes;
 import org.springframework.web.bind.support.SessionStatus;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import pl.library.domain.LoanRuleException;
 import pl.library.service.AccountService;
 import pl.library.service.CopyService;
@@ -113,6 +115,11 @@ public class BorrowingWizardController {
             // The situation changed since the choice was made, e.g. someone took the copy.
             wizard.forgetCopy();
             redirect.addFlashAttribute("error", e.getMessage());
+            return flow.nextStep(wizard).redirect();
+        } catch (OptimisticLockingFailureException | DataIntegrityViolationException e) {
+            // Two people confirmed at the same moment: same reader or same copy.
+            wizard.forgetCopy();
+            redirect.addFlashAttribute("error", "Someone changed the data in the meantime. Choose again.");
             return flow.nextStep(wizard).redirect();
         }
         session.setComplete(); // removes the wizard from the session

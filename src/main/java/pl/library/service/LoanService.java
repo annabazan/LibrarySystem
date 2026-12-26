@@ -36,8 +36,7 @@ public class LoanService {
     }
 
     public Loan borrow(Long readerId, Long copyId) {
-        Reader reader = readers.findById(readerId)
-                .orElseThrow(() -> new NotFoundException("Reader not found: " + readerId));
+        Reader reader = lockReader(readerId);
         Copy copy = copies.findById(copyId)
                 .orElseThrow(() -> new NotFoundException("Copy not found: " + copyId));
         if (loans.existsByCopyIdAndReturnedOnIsNull(copyId)) {
@@ -48,16 +47,18 @@ public class LoanService {
 
     public Loan returnCopy(Long loanId) {
         Loan loan = findLoan(loanId);
+        lockReader(loan.getReader().getId());
         loan.returnCopy(today());
         return loan; // saved by dirty checking at commit
     }
 
     public Loan renew(Long loanId) {
         Loan loan = findLoan(loanId);
+        lockReader(loan.getReader().getId());
         loan.renew(today());
         return loan;
     }
-    
+
     /**
      * Optimistic Offline Lock across two requests: the user saw the loan in expectedVersion.
      * If it was changed since then, the operation is rejected.
@@ -67,13 +68,18 @@ public class LoanService {
         if (!loan.getVersion().equals(expectedVersion)) {
             throw new ObjectOptimisticLockingFailureException(Loan.class, loanId);
         }
-        loan.renew(today());
-        return loan;
+        return renew(loanId);
     }
 
     private Loan findLoan(Long loanId) {
         return loans.findById(loanId)
                 .orElseThrow(() -> new NotFoundException("Loan not found: " + loanId));
+    }
+
+    /** Coarse-Grained Lock: every change of a loan also raises the version of its reader. */
+    private Reader lockReader(Long readerId) {
+        return readers.findAndLockWithLoans(readerId)
+                .orElseThrow(() -> new NotFoundException("Reader not found: " + readerId));
     }
 
     private LocalDate today() {
