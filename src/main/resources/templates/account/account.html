@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${account.fullName})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <p><a th:href="@{/readers}">&larr; Back to readers</a></p>
+    <h1 th:text="${account.fullName}">Name</h1>
+
+    <p class="ok" th:if="${message}" th:text="${message}">Done</p>
+    <p class="busy" th:if="${error}" th:text="${error}">Error</p>
+
+    <dl>
+        <dt>Card</dt>
+        <dd th:text="${account.cardNumber}">CARD-001</dd>
+        <dt>Active loans</dt>
+        <dd th:text="${account.activeLoans.size()} + ' / ' + ${account.maxActiveLoans}">1 / 3</dd>
+        <dt>Can borrow</dt>
+        <dd th:text="${account.canBorrow} ? 'yes' : 'no'"
+            th:classappend="${account.canBorrow} ? 'ok' : 'busy'">yes</dd>
+        <dt>Total fees</dt>
+        <dd th:text="${account.totalFees}">0.00 PLN</dd>
+    </dl>
+
+    <h2>Current loans</h2>
+    <p th:if="${account.activeLoans.isEmpty()}">No current loans.</p>
+    <table th:unless="${account.activeLoans.isEmpty()}">
+        <thead>
+        <tr><th>Title</th><th>Copy</th><th>Borrowed</th><th>Due</th><th>Renewals</th><th>Fee</th><th></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="loan : ${account.activeLoans}">
+            <td th:text="${loan.title}">Title</td>
+            <td th:text="${loan.inventoryCode}">INV-1</td>
+            <td th:text="${loan.borrowedOn}">2026-01-01</td>
+            <td th:text="${loan.dueOn}" th:classappend="${loan.overdue} ? 'busy'">2026-01-15</td>
+            <td th:text="${loan.renewalCount}">0</td>
+            <td th:text="${loan.fee}">No fee</td>
+            <td class="actions">
+                <form method="post" th:action="@{/readers/{r}/loans/{l}/return(r=${account.readerId},l=${loan.id})}">
+                    <button type="submit">Return</button>
+                </form>
+                <form method="post" th:action="@{/readers/{r}/loans/{l}/renew(r=${account.readerId},l=${loan.id})}">
+                    <button type="submit">Renew</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>History</h2>
+    <p th:if="${account.returnedLoans.isEmpty()}">No returned loans.</p>
+    <table th:unless="${account.returnedLoans.isEmpty()}">
+        <thead>
+        <tr><th>Title</th><th>Copy</th><th>Borrowed</th><th>Returned</th><th>Fee</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="loan : ${account.returnedLoans}">
+            <td th:text="${loan.title}">Title</td>
+            <td th:text="${loan.inventoryCode}">INV-1</td>
+            <td th:text="${loan.borrowedOn}">2026-01-01</td>
+            <td th:text="${loan.returnedOn}">2026-01-10</td>
+            <td th:text="${loan.fee}">No fee</td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

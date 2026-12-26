@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Readers')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main>
+    <h1>Readers</h1>
+    <table>
+        <thead>
+        <tr><th>Card</th><th>Name</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="reader : ${readers}">
+            <td th:text="${reader.cardNumber}">CARD-001</td>
+            <td><a th:href="@{/readers/{id}(id=${reader.id})}" th:text="${reader.fullName}">Name</a></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
