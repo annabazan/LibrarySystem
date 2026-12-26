@@ -1,5 +1,7 @@
 package pl.library.web;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,10 +11,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.SessionAttributes;
 import org.springframework.web.bind.support.SessionStatus;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.OptimisticLockingFailureException;
 import pl.library.domain.LoanRuleException;
 import pl.library.service.AccountService;
+import pl.library.service.CopyLockManager;
 import pl.library.service.CopyService;
 import pl.library.service.LoanService;
 import pl.library.web.BorrowingFlow.Step;
@@ -26,17 +27,22 @@ import pl.library.web.BorrowingFlow.Step;
 @SessionAttributes("wizard")
 public class BorrowingWizardController {
 
+    private static final String COPY_RESERVED = "Someone else is borrowing this copy now. Choose another one.";
+
     private final BorrowingFlow flow;
     private final AccountService accountService;
     private final CopyService copyService;
     private final LoanService loanService;
+    private final CopyLockManager copyLocks;
 
     public BorrowingWizardController(BorrowingFlow flow, AccountService accountService,
-                                     CopyService copyService, LoanService loanService) {
+                                     CopyService copyService, LoanService loanService,
+                                     CopyLockManager copyLocks) {
         this.flow = flow;
         this.accountService = accountService;
         this.copyService = copyService;
         this.loanService = loanService;
+        this.copyLocks = copyLocks;
     }
 
     /** Called only when the session has no wizard yet. */
@@ -48,10 +54,12 @@ public class BorrowingWizardController {
     /** Starts from the beginning. With copyId (link on the book page) the copy step is skipped. */
     @GetMapping("/borrow")
     public String start(@RequestParam(required = false) Long copyId,
-                        @ModelAttribute(name = "wizard", binding = false) BorrowingWizardState wizard) {
+                        @ModelAttribute(name = "wizard", binding = false) BorrowingWizardState wizard,
+                        RedirectAttributes redirect) {
+        releaseCopy(wizard);
         wizard.reset();
-        if (copyId != null) {
-            wizard.chooseCopy(copyService.getCopy(copyId).id());
+        if (copyId != null && !reserveCopy(wizard, copyId)) {
+            redirect.addFlashAttribute("error", COPY_RESERVED);
         }
         return flow.nextStep(wizard).redirect();
     }
@@ -86,8 +94,12 @@ public class BorrowingWizardController {
 
     @PostMapping("/borrow/copy")
     public String chooseCopy(@RequestParam Long copyId,
-                             @ModelAttribute(name = "wizard", binding = false) BorrowingWizardState wizard) {
-        wizard.chooseCopy(copyService.getCopy(copyId).id());
+                             @ModelAttribute(name = "wizard", binding = false) BorrowingWizardState wizard,
+                             RedirectAttributes redirect) {
+        if (!reserveCopy(wizard, copyId)) {
+            redirect.addFlashAttribute("error", COPY_RESERVED);
+            return Step.COPY.redirect();
+        }
         return flow.nextStep(wizard).redirect();
     }
 
@@ -108,20 +120,27 @@ public class BorrowingWizardController {
         if (!flow.canEnter(Step.CONFIRM, wizard)) {
             return flow.nextStep(wizard).redirect();
         }
+        // Extends the reservation. Fails if it expired and someone else took the copy.
+        if (!copyLocks.acquire(wizard.getCopyId(), wizard.getLockOwner())) {
+            wizard.forgetCopy();
+            redirect.addFlashAttribute("error", COPY_RESERVED);
+            return flow.nextStep(wizard).redirect();
+        }
         Long readerId = wizard.getReaderId();
         try {
             loanService.borrow(readerId, wizard.getCopyId());
         } catch (LoanRuleException e) {
             // The situation changed since the choice was made, e.g. someone took the copy.
-            wizard.forgetCopy();
+            releaseCopy(wizard);
             redirect.addFlashAttribute("error", e.getMessage());
             return flow.nextStep(wizard).redirect();
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException e) {
             // Two people confirmed at the same moment: same reader or same copy.
-            wizard.forgetCopy();
+            releaseCopy(wizard);
             redirect.addFlashAttribute("error", "Someone changed the data in the meantime. Choose again.");
             return flow.nextStep(wizard).redirect();
         }
+        releaseCopy(wizard);
         session.setComplete(); // removes the wizard from the session
         redirect.addFlashAttribute("message", "Book borrowed");
         redirect.addAttribute("readerId", readerId);
@@ -129,8 +148,30 @@ public class BorrowingWizardController {
     }
 
     @PostMapping("/borrow/cancel")
-    public String cancel(SessionStatus session) {
+    public String cancel(@ModelAttribute(name = "wizard", binding = false) BorrowingWizardState wizard,
+                         SessionStatus session) {
+        releaseCopy(wizard);
         session.setComplete();
         return "redirect:/catalog";
+    }
+
+    /** Locks the new copy first, then gives back the previous one. */
+    private boolean reserveCopy(BorrowingWizardState wizard, Long copyId) {
+        Long newCopyId = copyService.getCopy(copyId).id(); // 404 if there is no such copy
+        if (!copyLocks.acquire(newCopyId, wizard.getLockOwner())) {
+            return false;
+        }
+        if (!newCopyId.equals(wizard.getCopyId())) {
+            releaseCopy(wizard);
+        }
+        wizard.chooseCopy(newCopyId);
+        return true;
+    }
+
+    private void releaseCopy(BorrowingWizardState wizard) {
+        if (wizard.getCopyId() != null) {
+            copyLocks.release(wizard.getCopyId(), wizard.getLockOwner());
+            wizard.forgetCopy();
+        }
     }
 }

@@ -114,6 +114,22 @@ class BorrowingWizardTest {
                 .andExpect(flash().attribute("error", "Copy is already on loan"));
     }
 
+    @Test
+    void copyChosenBySomeoneElseIsReservedUntilTheyCancel() throws Exception {
+        MockHttpSession otherSession = new MockHttpSession();
+        mvc.perform(get("/borrow").session(otherSession).param("copyId", copy.getId().toString()));
+        chooseReader(jan, "/borrow/copy");
+
+        mvc.perform(post("/borrow/copy").session(session).param("copyId", copy.getId().toString()))
+                .andExpect(redirectedUrl("/borrow/copy"))
+                .andExpect(flash().attributeExists("error"));
+
+        mvc.perform(post("/borrow/cancel").session(otherSession));
+
+        mvc.perform(post("/borrow/copy").session(session).param("copyId", copy.getId().toString()))
+                .andExpect(redirectedUrl("/borrow/confirm"));
+    }
+    
     private void startWithCopy() throws Exception {
         mvc.perform(get("/borrow").session(session).param("copyId", copy.getId().toString()))
                 .andExpect(redirectedUrl("/borrow/reader"));

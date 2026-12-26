@@ -1,6 +1,7 @@
 package pl.library.web;
 
 import java.io.Serializable;
+import java.util.UUID;
 
 /**
  * Server Session State: choices made so far in the borrowing wizard.
@@ -12,6 +13,7 @@ public class BorrowingWizardState implements Serializable {
 
     private Long readerId;
     private Long copyId;
+    private String lockOwner;
 
     public void chooseReader(Long readerId) {
         this.readerId = readerId;
@@ -30,6 +32,14 @@ public class BorrowingWizardState implements Serializable {
         this.copyId = null;
     }
 
+    /** Identifies this wizard as the owner of copy locks. */
+    public String getLockOwner() {
+        if (lockOwner == null) {
+            lockOwner = UUID.randomUUID().toString();
+        }
+        return lockOwner;
+    }
+    
     public Long getReaderId() {
         return readerId;
     }
