@@ -33,6 +33,7 @@ public class AccountController {
     @GetMapping("/readers/{readerId}")
     public String account(@PathVariable Long readerId, Model model) {
         model.addAttribute("account", accountService.getAccount(readerId));
+        model.addAttribute("messages", accountService.listMessages(readerId));
         return "account/account";
     }
 

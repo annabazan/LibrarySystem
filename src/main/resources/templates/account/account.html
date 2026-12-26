@@ -65,6 +65,20 @@
         </tr>
         </tbody>
     </table>
+    <h2>Messages</h2>
+    <p th:if="${messages.isEmpty()}">No messages.</p>
+    <table th:unless="${messages.isEmpty()}">
+        <thead>
+        <tr><th>Date</th><th>Sent to</th><th>Message</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="m : ${messages}">
+            <td th:text="${m.createdOn}">2026-01-01</td>
+            <td th:text="${m.recipient}">jan@example.com</td>
+            <td th:text="${m.message}">Message</td>
+        </tr>
+        </tbody>
+    </table>
 </main>
 </body>
 </html>

@@ -7,6 +7,7 @@ import pl.library.domain.Loan;
 import pl.library.domain.Money;
 import pl.library.domain.Reader;
 import pl.library.repository.LoanRepository;
+import pl.library.repository.NotificationRepository;
 import pl.library.repository.ReaderRepository;
 
 import java.time.Clock;
@@ -20,11 +21,14 @@ public class AccountService {
 
     private final ReaderRepository readers;
     private final LoanRepository loans;
+    private final NotificationRepository notifications;
     private final Clock clock;
 
-    public AccountService(ReaderRepository readers, LoanRepository loans, Clock clock) {
+    public AccountService(ReaderRepository readers, LoanRepository loans,
+                          NotificationRepository notifications, Clock clock) {
         this.readers = readers;
         this.loans = loans;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -35,8 +39,7 @@ public class AccountService {
     }
 
     public AccountView getAccount(Long readerId) {
-        Reader reader = readers.findById(readerId)
-                .orElseThrow(() -> new NotFoundException("Reader not found: " + readerId));
+        Reader reader = findReader(readerId);
         LocalDate today = LocalDate.now(clock);
         List<Loan> all = loans.findAllOfReader(readerId);
 
@@ -54,6 +57,18 @@ public class AccountService {
                 totalFees,
                 all.stream().filter(Loan::isActive).map(loan -> toView(loan, today)).toList(),
                 all.stream().filter(loan -> !loan.isActive()).map(loan -> toView(loan, today)).toList());
+    }
+
+    /** Notifications of the reader, newest first. */
+    public List<MessageView> listMessages(Long readerId) {
+        return notifications.findByReaderOrderByCreatedOnDesc(findReader(readerId)).stream()
+                .map(n -> new MessageView(n.getCreatedOn(), n.recipient(), n.getMessage()))
+                .toList();
+    }
+
+    private Reader findReader(Long readerId) {
+        return readers.findById(readerId)
+                .orElseThrow(() -> new NotFoundException("Reader not found: " + readerId));
     }
 
     private static AccountView.LoanView toView(Loan loan, LocalDate today) {
